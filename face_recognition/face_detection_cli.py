@@ -18,8 +18,9 @@ def test_image(image_to_check, model, upsample):
     unknown_image = face_recognition.load_image_file(image_to_check)
     face_locations = face_recognition.face_locations(unknown_image, number_of_times_to_upsample=upsample, model=model)
 
-    for face_location in face_locations:
-        print_result(image_to_check, face_location)
+    # Return results instead of printing: multiprocessing workers must not write
+    # to stdout directly, otherwise their lines interleave. See issue #1665.
+    return [(image_to_check, face_location) for face_location in face_locations]
 
 
 def image_files_in_folder(folder):
@@ -45,7 +46,13 @@ def process_images_in_process_pool(images_to_check, number_of_cpus, model, upsam
         itertools.repeat(upsample),
     )
 
-    pool.starmap(test_image, function_parameters)
+    results = pool.starmap(test_image, function_parameters)
+
+    # Print sequentially in the main process, in input order, so output from
+    # different workers can never interleave (issue #1665).
+    for image_results in results:
+        for filename, location in image_results:
+            print_result(filename, location)
 
 
 @click.command()
@@ -61,11 +68,14 @@ def main(image_to_check, cpus, model, upsample):
 
     if os.path.isdir(image_to_check):
         if cpus == 1:
-            [test_image(image_file, model, upsample) for image_file in image_files_in_folder(image_to_check)]
+            for image_file in image_files_in_folder(image_to_check):
+                for filename, location in test_image(image_file, model, upsample):
+                    print_result(filename, location)
         else:
             process_images_in_process_pool(image_files_in_folder(image_to_check), cpus, model, upsample)
     else:
-        test_image(image_to_check, model, upsample)
+        for filename, location in test_image(image_to_check, model, upsample):
+            print_result(filename, location)
 
 
 if __name__ == "__main__":
