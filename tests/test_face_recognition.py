@@ -9,6 +9,8 @@ Tests for `face_recognition` module.
 """
 
 
+import click
+import csv
 import unittest
 import os
 import numpy as np
@@ -284,6 +286,21 @@ class Test_face_recognition(unittest.TestCase):
 
         self.assertEqual(result.exit_code, 0)
         self.assertTrue(target_string in result.output)
+
+    def test_csv_result_fields(self):
+        runner = CliRunner()
+
+        @click.command()
+        def emit_rows():
+            face_recognition_cli.print_result('a,b.jpg', 'Lee, "Jo"', 0.25, True)
+            face_recognition_cli.print_result('plain.jpg', 'unknown_person', None, True)
+            face_recognition_cli.print_result('plain.jpg', 'Jo', None)
+
+        result = runner.invoke(emit_rows)
+        self.assertEqual(result.exit_code, 0)
+        lines = result.output.splitlines()
+        self.assertEqual(next(csv.reader(lines)), ['a,b.jpg', 'Lee, "Jo"', '0.25'])
+        self.assertEqual(lines[1:], ['plain.jpg,unknown_person,None', 'plain.jpg,Jo'])
 
     def test_command_line_interface_show_distance(self):
         target_string = 'obama.jpg,obama,0.0'

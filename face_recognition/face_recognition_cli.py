@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 from __future__ import print_function
 import click
+import csv
 import os
 import re
 import face_recognition.api as face_recognition
@@ -33,10 +34,10 @@ def scan_known_people(known_people_folder):
 
 
 def print_result(filename, name, distance, show_distance=False):
+    fields = [filename, name]
     if show_distance:
-        print("{},{},{}".format(filename, name, distance))
-    else:
-        print("{},{}".format(filename, name))
+        fields.append(str(distance))
+    csv.writer(sys.stdout, lineterminator='\n').writerow(fields)
 
 
 def test_image(image_to_check, known_names, known_face_encodings, tolerance=0.6, show_distance=False):
