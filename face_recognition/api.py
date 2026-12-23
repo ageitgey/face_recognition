@@ -2,16 +2,30 @@
 
 import PIL.Image
 import dlib
+import importlib.util
 import numpy as np
+import os
 import threading
 from PIL import ImageFile
 
-try:
-    import face_recognition_models
-except Exception:
-    print("Please install `face_recognition_models` with this command before using `face_recognition`:\n")
-    print("pip install git+https://github.com/ageitgey/face_recognition_models")
-    quit()
+
+def _find_face_recognition_models_dir():
+    # Locate the installed face_recognition_models package without importing it.
+    # Its __init__.py imports pkg_resources, which was removed in setuptools 81,
+    # but we only need the paths to the model files it ships.
+    spec = importlib.util.find_spec("face_recognition_models")
+    if spec is None or not spec.submodule_search_locations:
+        return None
+    models_dir = os.path.join(list(spec.submodule_search_locations)[0], "models")
+    return models_dir if os.path.isdir(models_dir) else None
+
+
+_models_dir = _find_face_recognition_models_dir()
+if _models_dir is None:
+    raise ImportError(
+        "Please install `face_recognition_models` with this command before using `face_recognition`:\n\n"
+        "pip install git+https://github.com/ageitgey/face_recognition_models"
+    )
 
 ImageFile.LOAD_TRUNCATED_IMAGES = True
 
@@ -55,16 +69,16 @@ class _ThreadLocalFaceDetector(object):
 _default_face_detector_proxy = _ThreadLocalFaceDetector()
 face_detector = _default_face_detector_proxy
 
-predictor_68_point_model = face_recognition_models.pose_predictor_model_location()
+predictor_68_point_model = os.path.join(_models_dir, "shape_predictor_68_face_landmarks.dat")
 pose_predictor_68_point = dlib.shape_predictor(predictor_68_point_model)
 
-predictor_5_point_model = face_recognition_models.pose_predictor_five_point_model_location()
+predictor_5_point_model = os.path.join(_models_dir, "shape_predictor_5_face_landmarks.dat")
 pose_predictor_5_point = dlib.shape_predictor(predictor_5_point_model)
 
-cnn_face_detection_model = face_recognition_models.cnn_face_detector_model_location()
+cnn_face_detection_model = os.path.join(_models_dir, "mmod_human_face_detector.dat")
 cnn_face_detector = dlib.cnn_face_detection_model_v1(cnn_face_detection_model)
 
-face_recognition_model = face_recognition_models.face_recognition_model_location()
+face_recognition_model = os.path.join(_models_dir, "dlib_face_recognition_resnet_model_v1.dat")
 face_encoder = dlib.face_recognition_model_v1(face_recognition_model)
 
 
