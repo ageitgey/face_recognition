@@ -3,6 +3,7 @@
 import PIL.Image
 import dlib
 import numpy as np
+import threading
 from PIL import ImageFile
 
 try:
@@ -15,6 +16,44 @@ except Exception:
 ImageFile.LOAD_TRUNCATED_IMAGES = True
 
 face_detector = dlib.get_frontal_face_detector()
+
+# dlib's HOG detector mutates its internal image pyramid while scanning and is
+# not safe to call concurrently on one instance. Keep one detector per thread,
+# while honoring an explicit replacement of the legacy face_detector attribute.
+_default_face_detector = face_detector
+_import_thread_id = threading.get_ident()
+_face_detector_local = threading.local()
+
+
+def _get_face_detector():
+    if face_detector is not _default_face_detector_proxy:
+        return face_detector
+    detector = getattr(_face_detector_local, 'detector', None)
+    if detector is None:
+        if threading.get_ident() == _import_thread_id:
+            detector = _default_face_detector
+        else:
+            detector = dlib.get_frontal_face_detector()
+        _face_detector_local.detector = detector
+    return detector
+
+
+class _ThreadLocalFaceDetector(object):
+    def __call__(self, *args, **kwargs):
+        return _get_face_detector()(*args, **kwargs)
+
+    def run(self, *args, **kwargs):
+        return _get_face_detector().run(*args, **kwargs)
+
+    def run_multiple(self, *args, **kwargs):
+        return _get_face_detector().run_multiple(*args, **kwargs)
+
+    def __getattr__(self, name):
+        return getattr(_get_face_detector(), name)
+
+
+_default_face_detector_proxy = _ThreadLocalFaceDetector()
+face_detector = _default_face_detector_proxy
 
 predictor_68_point_model = face_recognition_models.pose_predictor_model_location()
 pose_predictor_68_point = dlib.shape_predictor(predictor_68_point_model)
@@ -102,7 +141,7 @@ def _raw_face_locations(img, number_of_times_to_upsample=1, model="hog"):
     if model == "cnn":
         return cnn_face_detector(img, number_of_times_to_upsample)
     else:
-        return face_detector(img, number_of_times_to_upsample)
+        return _get_face_detector()(img, number_of_times_to_upsample)
 
 
 def face_locations(img, number_of_times_to_upsample=1, model="hog"):
