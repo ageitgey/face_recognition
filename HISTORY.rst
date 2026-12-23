@@ -1,6 +1,12 @@
 History
 =======
 
+1.4.2 (2026-12-23)
+------------------
+
+* Fixed `import face_recognition` failing with setuptools 81+ (no longer depends on pkg_resources)
+* Raise ImportError instead of exiting when face_recognition_models is not installed
+
 1.4.1 (2026-12-23)
 ------------------
 
