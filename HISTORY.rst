@@ -1,6 +1,11 @@
 History
 =======
 
+1.4.1 (2026-12-23)
+------------------
+
+* Fixed a crash when the default HOG face detector was used from multiple threads at once
+
 1.4.0 (2020-09-26)
 ------------------
 
