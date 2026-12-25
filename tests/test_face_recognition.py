@@ -168,6 +168,14 @@ class Test_face_recognition(unittest.TestCase):
         self.assertEqual(len(encodings), 1)
         self.assertEqual(len(encodings[0]), 128)
 
+    def test_face_encodings_cnn_detector_with_known_locations(self):
+        img = api.load_image_file(os.path.join(os.path.dirname(__file__), 'test_images', 'obama.jpg'))
+        locations = api.face_locations(img, model='cnn')
+        encodings = api.face_encodings(img, known_face_locations=locations, detector='cnn')
+
+        self.assertEqual(len(encodings), 1)
+        self.assertEqual(len(encodings[0]), 128)
+
     def test_face_distance(self):
         img_a1 = api.load_image_file(os.path.join(os.path.dirname(__file__), 'test_images', 'obama.jpg'))
         img_a2 = api.load_image_file(os.path.join(os.path.dirname(__file__), 'test_images', 'obama2.jpg'))

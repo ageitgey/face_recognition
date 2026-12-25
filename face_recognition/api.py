@@ -219,6 +219,9 @@ def _raw_face_landmarks(face_image, face_locations=None, model="large", detector
     """
     if face_locations is None:
         face_locations = _raw_face_locations(face_image, model=detector)
+        if detector == "cnn":
+            # The CNN detector returns mmod_rectangles; the pose predictor needs plain rects
+            face_locations = [face_location.rect for face_location in face_locations]
     else:
         face_locations = [_css_to_rect(face_location) for face_location in face_locations]
 
@@ -227,10 +230,7 @@ def _raw_face_landmarks(face_image, face_locations=None, model="large", detector
     if model == "small":
         pose_predictor = pose_predictor_5_point
 
-    if detector == "cnn":
-        return [pose_predictor(face_image, face_location.rect) for face_location in face_locations]
-    else:
-        return [pose_predictor(face_image, face_location) for face_location in face_locations]
+    return [pose_predictor(face_image, face_location) for face_location in face_locations]
 
 
 def face_landmarks(face_image, face_locations=None, model="large"):

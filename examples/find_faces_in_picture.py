@@ -1,3 +1,4 @@
+import math
 from PIL import Image
 import face_recognition
 
@@ -10,8 +11,6 @@ image = face_recognition.load_image_file("biden.jpg")
 face_locations = face_recognition.face_locations(image)
 
 print("I found {} face(s) in this photograph.".format(len(face_locations)))
-
-import math
 
 # Create a list of all found faces
 face_images = []

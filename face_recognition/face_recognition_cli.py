@@ -40,7 +40,8 @@ def print_result(filename, name, distance, show_distance=False):
     csv.writer(sys.stdout, lineterminator='\n').writerow(fields)
 
 
-def test_image(image_to_check, known_names, known_face_encodings, tolerance=0.6, show_distance=False):
+def _match_image(image_to_check, known_names, known_face_encodings, tolerance=0.6):
+    """Return a list of (filename, name, distance) rows for one image, without printing."""
     unknown_image = face_recognition.load_image_file(image_to_check)
 
     # Scale down image if it's giant so things run a little faster
@@ -51,18 +52,26 @@ def test_image(image_to_check, known_names, known_face_encodings, tolerance=0.6,
 
     unknown_encodings = face_recognition.face_encodings(unknown_image)
 
+    rows = []
     for unknown_encoding in unknown_encodings:
         distances = face_recognition.face_distance(known_face_encodings, unknown_encoding)
         result = list(distances <= tolerance)
 
         if True in result:
-            [print_result(image_to_check, name, distance, show_distance) for is_match, name, distance in zip(result, known_names, distances) if is_match]
+            rows.extend((image_to_check, name, distance) for is_match, name, distance in zip(result, known_names, distances) if is_match)
         else:
-            print_result(image_to_check, "unknown_person", None, show_distance)
+            rows.append((image_to_check, "unknown_person", None))
 
     if not unknown_encodings:
         # print out fact that no faces were found in image
-        print_result(image_to_check, "no_persons_found", None, show_distance)
+        rows.append((image_to_check, "no_persons_found", None))
+
+    return rows
+
+
+def test_image(image_to_check, known_names, known_face_encodings, tolerance=0.6, show_distance=False):
+    for filename, name, distance in _match_image(image_to_check, known_names, known_face_encodings, tolerance):
+        print_result(filename, name, distance, show_distance)
 
 
 def image_files_in_folder(folder):
@@ -87,10 +96,13 @@ def process_images_in_process_pool(images_to_check, known_names, known_face_enco
         itertools.repeat(known_names),
         itertools.repeat(known_face_encodings),
         itertools.repeat(tolerance),
-        itertools.repeat(show_distance)
     )
 
-    pool.starmap(test_image, function_parameters)
+    # Workers return their rows and the main process prints them, so output
+    # from different workers can never interleave (issue #1665).
+    for rows in pool.starmap(_match_image, function_parameters):
+        for filename, name, distance in rows:
+            print_result(filename, name, distance, show_distance)
 
 
 @click.command()
