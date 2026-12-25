@@ -3,11 +3,8 @@
 
 from setuptools import setup
 
-with open('README.rst') as readme_file:
+with open('README.md', encoding='utf-8') as readme_file:
     readme = readme_file.read()
-
-with open('HISTORY.rst') as history_file:
-    history = history_file.read()
 
 requirements = [
     'face_recognition_models>=0.3.0',
@@ -24,9 +21,10 @@ test_requirements = [
 
 setup(
     name='face_recognition',
-    version='1.4.3',
+    version='1.4.4',
     description="Recognize faces from Python or from the command line",
-    long_description=readme + '\n\n' + history,
+    long_description=readme,
+    long_description_content_type='text/markdown',
     author="Adam Geitgey",
     author_email='ageitgey@gmail.com',
     url='https://github.com/ageitgey/face_recognition',

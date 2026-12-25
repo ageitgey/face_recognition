@@ -4,6 +4,7 @@ include AUTHORS.rst
 include CONTRIBUTING.rst
 include HISTORY.rst
 include LICENSE
+include README.md
 include README.rst
 
 recursive-include tests *

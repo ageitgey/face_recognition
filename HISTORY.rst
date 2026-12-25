@@ -1,6 +1,11 @@
 History
 =======
 
+1.4.4 (2026-12-25)
+------------------
+
+* The PyPI project page now shows the current README (README.md) with proper formatting
+
 1.4.3 (2026-12-25)
 ------------------
 
