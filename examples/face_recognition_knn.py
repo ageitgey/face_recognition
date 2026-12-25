@@ -126,7 +126,8 @@ def predict(X_img_path, knn_clf=None, model_path=None, distance_threshold=0.6):
     if knn_clf is None and model_path is None:
         raise Exception("Must supply knn classifier either through knn_clf or model_path")
 
-    # Load a trained KNN model (if one was passed in)
+    # Load a trained KNN model (if one was passed in).
+    # Only load model files you created yourself: unpickling an untrusted file can run arbitrary code.
     if knn_clf is None:
         with open(model_path, 'rb') as f:
             knn_clf = pickle.load(f)
