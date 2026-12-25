@@ -1,6 +1,15 @@
 History
 =======
 
+1.4.3 (2026-12-25)
+------------------
+
+* Accept non-contiguous image arrays such as `frame[:, :, ::-1]`, which previously made face_encodings fail with "incompatible function arguments" or crashed some dlib builds
+* Added a `detector` parameter ("hog" or "cnn") to face_encodings
+* load_image_file now closes the image file after loading it
+* Command line tools: output from multiple processes (`--cpus`) no longer gets interleaved, folder scans only pick up files ending in .jpg, .jpeg or .png, and face_recognition output is properly CSV-quoted
+* Examples: fixed for Pillow 10+ and current dlib/numpy, and Flask examples no longer run in debug mode
+
 1.4.2 (2026-12-23)
 ------------------
 
