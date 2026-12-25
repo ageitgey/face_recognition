@@ -176,6 +176,20 @@ class Test_face_recognition(unittest.TestCase):
         self.assertEqual(len(encodings), 1)
         self.assertEqual(len(encodings[0]), 128)
 
+    def test_non_contiguous_image_arrays(self):
+        # frame[:, :, ::-1] (BGR -> RGB) returns a non-contiguous view, which dlib rejects on its own
+        img = api.load_image_file(os.path.join(os.path.dirname(__file__), 'test_images', 'obama.jpg'))
+        flipped_view = img[:, :, ::-1]
+        flipped_copy = np.ascontiguousarray(flipped_view)
+        self.assertFalse(flipped_view.flags['C_CONTIGUOUS'])
+
+        self.assertEqual(api.face_locations(flipped_view), api.face_locations(flipped_copy))
+        self.assertEqual(api.face_landmarks(flipped_view), api.face_landmarks(flipped_copy))
+
+        encodings = api.face_encodings(flipped_view)
+        self.assertEqual(len(encodings), 1)
+        np.testing.assert_allclose(encodings[0], api.face_encodings(flipped_copy)[0])
+
     def test_face_distance(self):
         img_a1 = api.load_image_file(os.path.join(os.path.dirname(__file__), 'test_images', 'obama.jpg'))
         img_a2 = api.load_image_file(os.path.join(os.path.dirname(__file__), 'test_images', 'obama2.jpg'))
